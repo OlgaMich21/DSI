@@ -21,12 +21,11 @@ def _trapezoidal(x: float, a: float, b: float, c: float, d: float) -> float:
 def evaluar_compra(entradas: dict) -> dict:
     """
     Recibe un diccionario con las ENTRADAS de la compra y el crédito,
-    y devuelve un diccionario con las SALIDAS del sistema difuso.
+    y devuelve SIEMPRE un diccionario con las SALIDAS del sistema difuso.
     """
-    monto = float(entradas["monto"])
-    linea_credito = float(entradas["linea_credito"])
-    saldo_disponible = float(entradas["saldo_disponible"])
-    urgencia = max(1, min(10, int(entradas["urgencia"])))
+    monto = float(entradas.get("monto", 0.0) or 0.0)
+    saldo_disponible = float(entradas.get("saldo_disponible", 0.0) or 0.0)
+    urgencia = max(1, min(10, int(entradas.get("urgencia", 5) or 5)))
     categoria = str(entradas.get("categoria", "General")).strip()
 
     if saldo_disponible <= 0 or monto > saldo_disponible:
@@ -36,11 +35,11 @@ def evaluar_compra(entradas: dict) -> dict:
             "puntaje_difuso": 0,
             "impacto_credito_pct": 100.0,
             "recomendacion": "El monto supera el saldo disponible actual en tu línea de crédito.",
+            "detalle": None,
         }
 
     impacto_pct = round((monto / saldo_disponible) * 100.0, 2)
 
-    # Fuzzificación
     urg_baja = _trapezoidal(urgencia, 1, 1, 3, 5)
     urg_media = _triangular(urgencia, 3, 5.5, 8)
     urg_alta = _trapezoidal(urgencia, 6, 8, 10, 10)
@@ -49,7 +48,6 @@ def evaluar_compra(entradas: dict) -> dict:
     imp_medio = _triangular(impacto_pct, 25, 50, 75)
     imp_alto = _trapezoidal(impacto_pct, 60, 80, 100, 100)
 
-    # Reglas difusas
     w_necesaria = max(
         min(urg_alta, imp_bajo),
         min(urg_alta, imp_medio),
@@ -73,7 +71,6 @@ def evaluar_compra(entradas: dict) -> dict:
     elif "entretenimiento" in cat_lower or "ocio" in cat_lower:
         ajuste = -8.0
 
-    # Defuzzificación
     denominador = w_necesaria + w_dudosa + w_innecesaria
     puntaje_raw = (
         50.0
@@ -101,6 +98,13 @@ def evaluar_compra(entradas: dict) -> dict:
         "puntaje_difuso": puntaje,
         "impacto_credito_pct": impacto_pct,
         "recomendacion": recomendacion,
+        "detalle": {
+            "urgencia": urgencia,
+            "ajuste_categoria": ajuste,
+            "peso_necesaria": round(w_necesaria, 2),
+            "peso_dudosa": round(w_dudosa, 2),
+            "peso_innecesaria": round(w_innecesaria, 2),
+        },
     }
 
 
@@ -118,8 +122,8 @@ if __name__ == "__main__":
     salidas = evaluar_compra(entradas)
 
     print("\n=== SALIDAS DEL SISTEMA ===")
-    print(f"Concepto:               {entradas['concepto']}")
+    print(f"Concepto:                 {entradas['concepto']}")
     print(f"Clasificación (Semáforo): {salidas['clasificacion']}")
-    print(f"Puntaje difuso:         {salidas['puntaje_difuso']}/100")
-    print(f"Impacto en crédito:     {salidas['impacto_credito_pct']}%")
-    print(f"Recomendación:          {salidas['recomendacion']}")
+    print(f"Puntaje difuso:           {salidas['puntaje_difuso']}/100")
+    print(f"Impacto en crédito:       {salidas['impacto_credito_pct']}%")
+    print(f"Recomendación:            {salidas['recomendacion']}")
