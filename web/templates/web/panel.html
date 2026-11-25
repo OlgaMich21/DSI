@@ -49,16 +49,76 @@
       </div>
 
       <main class="col-md-9 col-lg-10 p-4">
-        <h1 class="h3 mb-4">Resumen</h1>
-        <div class="row g-3 mb-4">
-          <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body"><div class="text-muted small">Usuarios</div><div class="fs-3 fw-semibold">{{ usuarios }}</div></div></div></div>
-          <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body"><div class="text-muted small">Ventas</div><div class="fs-3 fw-semibold">$ {{ ventas }}</div></div></div></div>
-          <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body"><div class="text-muted small">Pendientes</div><div class="fs-3 fw-semibold">17</div></div></div></div>
-          <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body"><div class="text-muted small">Incidencias</div><div class="fs-3 fw-semibold text-danger">3</div></div></div></div>
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+          <h1 class="h3 mb-0">Resumen</h1>
+          <span class="text-muted small">Usuarios activos: <strong>{{ usuarios }}</strong> · Ventas: <strong>$ {{ ventas }}</strong></span>
         </div>
 
-        <div class="card">
-          <div class="card-header">Últimos registros</div>
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header bg-white fw-semibold">
+            Evaluador de Compra con Lógica Difusa
+          </div>
+          <div class="card-body">
+            <form method="post" action="{% url 'panel' %}" class="row g-3">
+              {% csrf_token %}
+
+              <div class="col-md-4">
+                <label for="concepto" class="form-label">Concepto</label>
+                <input type="text" class="form-control" id="concepto" name="concepto" value="{{ entradas.concepto }}" placeholder="Ej. Audífonos o material" required>
+              </div>
+
+              <div class="col-md-4">
+                <label for="monto" class="form-label">Monto ($ MXN)</label>
+                <input type="number" step="0.01" min="0" class="form-control" id="monto" name="monto" value="{{ entradas.monto }}" required>
+              </div>
+
+              <div class="col-md-4">
+                <label for="categoria" class="form-label">Categoría</label>
+                <select class="form-select" id="categoria" name="categoria">
+                  <option value="Educación / Salud" {% if entradas.categoria == "Educación / Salud" %}selected{% endif %}>Educación / Salud</option>
+                  <option value="Alimentación / Transporte" {% if entradas.categoria == "Alimentación / Transporte" %}selected{% endif %}>Alimentación / Transporte</option>
+                  <option value="Entretenimiento / Compras" {% if entradas.categoria == "Entretenimiento / Compras" %}selected{% endif %}>Entretenimiento / Compras</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label for="urgencia" class="form-label">Urgencia (1 a 10)</label>
+                <input type="number" min="1" max="10" class="form-control" id="urgencia" name="urgencia" value="{{ entradas.urgencia }}" required>
+              </div>
+
+              <div class="col-md-4">
+                <label for="linea_credito" class="form-label">Línea de crédito ($ MXN)</label>
+                <input type="number" step="0.01" min="1" class="form-control" id="linea_credito" name="linea_credito" value="{{ entradas.linea_credito }}" required>
+              </div>
+
+              <div class="col-md-4">
+                <label for="saldo_disponible" class="form-label">Saldo disponible ($ MXN)</label>
+                <input type="number" step="0.01" min="0" class="form-control" id="saldo_disponible" name="saldo_disponible" value="{{ entradas.saldo_disponible }}" required>
+              </div>
+
+              <div class="col-12">
+                <button type="submit" class="btn btn-primary">Evaluar compra</button>
+              </div>
+            </form>
+
+            {% if salidas %}
+              <div class="alert alert-{{ salidas.color }} mt-4 mb-0">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <h5 class="alert-heading mb-1">{{ salidas.clasificacion }}</h5>
+                  <span class="badge text-bg-{{ salidas.color }}">Puntaje: {{ salidas.puntaje_difuso }}/100</span>
+                </div>
+                <p class="mb-1">
+                  <strong>Concepto:</strong> {{ entradas.concepto }} ·
+                  <strong>Impacto en saldo:</strong> {{ salidas.impacto_credito_pct }}%
+                </p>
+                <p class="mb-0">{{ salidas.recomendacion }}</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white fw-semibold">Últimos registros</div>
           <div class="table-responsive">
             <table class="table table-hover mb-0">
               <thead><tr><th>#</th><th>Nombre</th><th>Correo</th><th>Estado</th></tr></thead>
