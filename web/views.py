@@ -1,5 +1,6 @@
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from .evaluador_difuso import evaluar_compra
@@ -25,6 +26,22 @@ def login(request):
         error = "Usuario o contraseña incorrectos."
 
     return render(request, "web/login.html", {"error": error})
+
+
+def registro(request):
+    if request.user.is_authenticated:
+        return redirect("panel")
+
+    if request.method == "POST":
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            auth_login(request, user)
+            return redirect("panel")
+    else:
+        form = UserCreationForm()
+
+    return render(request, "web/registro.html", {"form": form})
 
 
 def salir(request):
@@ -83,6 +100,4 @@ def panel(request):
 @login_required
 @require_POST
 def eliminar_evaluacion(request, pk):
-    evaluacion = get_object_or_404(EvaluacionCompra, pk=pk)
-    evaluacion.delete()
-    return redirect("panel")
+    evaluacion = get_object_or_404
